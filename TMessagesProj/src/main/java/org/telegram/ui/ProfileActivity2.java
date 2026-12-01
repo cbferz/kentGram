@@ -13,10 +13,16 @@ import static org.telegram.ui.ActionBar.Theme.getColor;
 import static org.telegram.ui.ActionBar.Theme.multAlpha;
 
 import android.content.Context;
+import android.app.AlertDialog;
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
+import android.graphics.Shader;
+import android.view.MotionEvent;
 import android.os.Bundle;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
@@ -344,6 +350,7 @@ public class ProfileActivity2 extends BaseFragment implements
         container.addView(avatarsViewPager, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.FILL));
 
         avatarImage = new AvatarImage(context, resourceProvider);
+        avatarImage.setOrbitClickListener(this::showNftOrbitMenu);
         container.addView(avatarImage, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 400, Gravity.FILL_HORIZONTAL | Gravity.TOP));
 
         title = new SimpleTextView(context);
@@ -799,6 +806,9 @@ public class ProfileActivity2 extends BaseFragment implements
 
     public void updateAvatar(boolean reload) {
         if (user != null) {
+            SharedPreferences orbitPreferences = getContext().getSharedPreferences("kentgram_feature_preferences", Context.MODE_PRIVATE);
+            boolean orbitVisibility = orbitPreferences.getBoolean(self ? "nft_orbits_show_own" : "nft_orbits_show_other", true);
+            avatarImage.setCollectibleUsernames(user.usernames, orbitPreferences, orbitVisibility, user.bot);
             avatarImage.avatarDrawable.setInfo(user);
             final ImageLocation imageLocation = ImageLocation.getForUserOrChat(user, ImageLocation.TYPE_BIG);
             final ImageLocation thumbLocation = ImageLocation.getForUserOrChat(user, ImageLocation.TYPE_SMALL);
@@ -961,9 +971,60 @@ public class ProfileActivity2 extends BaseFragment implements
         // TODO
     }
 
+    private static final int[] NFT_ORBIT_COLORS = new int[] {
+        0xFF91A4B7, 0xFF42D7C8, 0xFF9B83FF, 0xFFFFC56E, 0xFFFF78A8
+    };
+
+    private void showNftOrbitMenu(String username) {
+        final Context context = getContext();
+        if (context == null) return;
+        final String[] actions = new String[] { "Цвет орбиты", "Скорость вращения", "Скрыть NFT username" };
+        new AlertDialog.Builder(context)
+            .setTitle("@" + username)
+            .setItems(actions, (dialog, which) -> {
+                SharedPreferences prefs = context.getSharedPreferences("kentgram_feature_preferences", Context.MODE_PRIVATE);
+                if (which == 0) {
+                    final String[] colors = new String[] { "Графитовый", "Бирюзовый", "Фиолетовый", "Золотой", "Розовый" };
+                    new AlertDialog.Builder(context)
+                        .setTitle("Цвет орбиты")
+                        .setItems(colors, (colorDialog, colorIndex) -> {
+                            prefs.edit().putInt("nft_color_" + username, NFT_ORBIT_COLORS[colorIndex]).apply();
+                            if (avatarImage != null) avatarImage.invalidate();
+                        }).show();
+                } else if (which == 1) {
+                    final String[] speeds = new String[] { "Медленно", "Обычно", "Быстро" };
+                    final float[] values = new float[] { 0.55f, 1.0f, 1.8f };
+                    new AlertDialog.Builder(context)
+                        .setTitle("Скорость вращения")
+                        .setItems(speeds, (speedDialog, speedIndex) -> {
+                            prefs.edit().putFloat("nft_speed_" + username, values[speedIndex]).apply();
+                            if (avatarImage != null) avatarImage.invalidate();
+                        }).show();
+                } else if (which == 2) {
+                    prefs.edit().putBoolean("nft_hidden_" + username, true).apply();
+                    updateAvatar();
+                }
+            }).show();
+    }
+
     public final static class AvatarImage extends View {
 
         private final Theme.ResourcesProvider resourcesProvider;
+        private final Paint orbitPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint spherePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final TextPaint orbitTextPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        private final ArrayList<String> collectibleUsernames = new ArrayList<>();
+        private final ArrayList<RectF> orbitHitRects = new ArrayList<>();
+        private SharedPreferences orbitPreferences;
+        private boolean orbitAnimationEnabled = true;
+        private boolean orbitGlowEnabled = true;
+        private float orbitRotation;
+        private int pressedOrbit = -1;
+        private OnOrbitClickListener orbitClickListener;
+
+        public interface OnOrbitClickListener {
+            void onClick(String username);
+        }
 
         public final RectF avatarRect = new RectF();
         public final AvatarDrawable avatarDrawable = new AvatarDrawable();
@@ -972,6 +1033,121 @@ public class ProfileActivity2 extends BaseFragment implements
         public AvatarImage(Context context, Theme.ResourcesProvider resourcesProvider) {
             super(context);
             this.resourcesProvider = resourcesProvider;
+            setClickable(true);
+            orbitTextPaint.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
+        }
+
+        public void setOrbitClickListener(OnOrbitClickListener listener) {
+            orbitClickListener = listener;
+        }
+
+        public void setCollectibleUsernames(ArrayList<TLRPC.TL_username> usernames, SharedPreferences preferences, boolean visible, boolean isBot) {
+            orbitPreferences = preferences;
+            collectibleUsernames.clear();
+            orbitHitRects.clear();
+            if (visible && preferences.getBoolean("nft_orbits_visible", true) && usernames != null) {
+                for (int i = 0; i < usernames.size() && collectibleUsernames.size() < 5; i++) {
+                    TLRPC.TL_username item = usernames.get(i);
+                    if (item != null && item.active && !item.editable && !TextUtils.isEmpty(item.username)
+                            && !preferences.getBoolean("nft_hidden_" + item.username, false)) {
+                        collectibleUsernames.add(item.username);
+                    }
+                }
+            }
+            orbitAnimationEnabled = !isBot && preferences.getBoolean("nft_orbits_animated", true);
+            orbitGlowEnabled = preferences.getBoolean("nft_orbits_glow", true);
+            invalidate();
+        }
+
+        private void drawCollectibleOrbits(Canvas canvas) {
+            if (collectibleUsernames.isEmpty() || avatarRect.width() < dp(62) || orbitPreferences == null) {
+                orbitHitRects.clear();
+                return;
+            }
+            orbitHitRects.clear();
+            final float cx = avatarRect.centerX();
+            final float cy = avatarRect.centerY();
+            final int count = collectibleUsernames.size();
+            for (int i = 0; i < count; i++) {
+                final String username = collectibleUsernames.get(i);
+                final int color = orbitPreferences.getInt("nft_color_" + username, NFT_ORBIT_COLORS[i % NFT_ORBIT_COLORS.length]);
+                final float speed = orbitPreferences.getFloat("nft_speed_" + username, 1.0f);
+                final float radius = avatarRect.width() * 0.56f + dp(22 + i * 12);
+                final float angle = orbitRotation * speed + (float) (Math.PI * 2.0 * i / count);
+
+                orbitPaint.setStyle(Paint.Style.STROKE);
+                orbitPaint.setStrokeWidth(dp(1));
+                orbitPaint.setColor((color & 0x00FFFFFF) | 0x66000000);
+                canvas.drawCircle(cx, cy, radius, orbitPaint);
+
+                Path labelPath = new Path();
+                labelPath.addCircle(cx, cy, radius + dp(9), Path.Direction.CW);
+                orbitTextPaint.setTextSize(dp(9));
+                orbitTextPaint.setColor(color);
+                orbitTextPaint.setShadowLayer(orbitGlowEnabled ? dp(5) : 0, 0, 0, color);
+                canvas.drawTextOnPath("@" + username, labelPath, 0, dp(2), orbitTextPaint);
+                orbitTextPaint.clearShadowLayer();
+
+                final float sphereX = cx + (float) Math.cos(angle) * radius;
+                final float sphereY = cy + (float) Math.sin(angle) * radius;
+                final float sphereRadius = dp(13);
+                if (orbitGlowEnabled) {
+                    spherePaint.setColor(color);
+                    spherePaint.setStyle(Paint.Style.FILL);
+                    spherePaint.setShadowLayer(dp(9), 0, 0, color);
+                    canvas.drawCircle(sphereX, sphereY, sphereRadius + dp(2), spherePaint);
+                    spherePaint.clearShadowLayer();
+                }
+                spherePaint.setShader(new RadialGradient(
+                    sphereX - sphereRadius * 0.32f, sphereY - sphereRadius * 0.38f, sphereRadius * 1.65f,
+                    new int[] { Color.WHITE, color, 0xFF171B22 },
+                    new float[] { 0f, 0.48f, 1f },
+                    Shader.TileMode.CLAMP
+                ));
+                canvas.drawCircle(sphereX, sphereY, sphereRadius, spherePaint);
+                spherePaint.setShader(null);
+                orbitPaint.setStyle(Paint.Style.STROKE);
+                orbitPaint.setStrokeWidth(dp(1));
+                orbitPaint.setColor(0xCCFFFFFF);
+                canvas.drawCircle(sphereX, sphereY, sphereRadius, orbitPaint);
+                orbitHitRects.add(new RectF(sphereX - dp(22), sphereY - dp(22), sphereX + dp(22), sphereY + dp(22)));
+            }
+            if (orbitAnimationEnabled && isAttachedToWindow()) {
+                orbitRotation += 0.025f;
+                if (orbitRotation > Math.PI * 2) orbitRotation -= (float) (Math.PI * 2);
+                postInvalidateDelayed(32);
+            }
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                pressedOrbit = -1;
+                for (int i = 0; i < orbitHitRects.size(); i++) {
+                    if (orbitHitRects.get(i).contains(event.getX(), event.getY())) {
+                        pressedOrbit = i;
+                        return true;
+                    }
+                }
+                return false;
+            }
+            if (event.getAction() == MotionEvent.ACTION_UP) {
+                final int index = pressedOrbit;
+                pressedOrbit = -1;
+                if (index >= 0 && index < orbitHitRects.size() && orbitHitRects.get(index).contains(event.getX(), event.getY())) {
+                    if (orbitClickListener != null && index < collectibleUsernames.size()) {
+                        orbitClickListener.onClick(collectibleUsernames.get(index));
+                    }
+                    return true;
+                }
+                return index >= 0;
+            }
+            if (event.getAction() == MotionEvent.ACTION_CANCEL) {
+                boolean handled = pressedOrbit >= 0;
+                pressedOrbit = -1;
+                return handled;
+            }
+            return pressedOrbit >= 0;
         }
 
         @Override
@@ -1020,6 +1196,7 @@ public class ProfileActivity2 extends BaseFragment implements
             imageReceiver.setImageCoords(avatarRect);
             imageReceiver.setRoundRadius((int) avatarRadius);
             imageReceiver.draw(canvas);
+            drawCollectibleOrbits(canvas);
         }
     }
 
