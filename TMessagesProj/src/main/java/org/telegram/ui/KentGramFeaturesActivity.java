@@ -70,8 +70,11 @@ public class KentGramFeaturesActivity extends BaseFragment {
             case SECTION_NFT:
                 addInfo(context, content, "NFT Username Orbits", "Настройки орбит NFT-юзернеймов. Отображение NFT будет включено после подключения источника подтверждённых NFT-имён.");
                 addToggle(context, content, "Показывать NFT-орбиты", "Сохраняет предпочтение отображения орбит на этом устройстве.", "nft_orbits_visible", true);
-                addToggle(context, content, "Анимация орбит", "Предпочтение анимации сфер и орбит.", "nft_orbits_animated", true);
+                addToggle(context, content, "Показывать в своём профиле", "Отдельное управление видимостью NFT-орбит в вашем профиле.", "nft_orbits_show_own", true);
+                addToggle(context, content, "Показывать в чужих профилях", "Отдельное управление видимостью NFT-орбит у других пользователей.", "nft_orbits_show_other", true);
+                addToggle(context, content, "Анимация орбит", "Предпочтение анимации сфер и орбит. У ботов анимация отключена.", "nft_orbits_animated", true);
                 addToggle(context, content, "Эффект свечения", "Предпочтение свечения NFT-сфер.", "nft_orbits_glow", true);
+                addResetHidden(context, content);
                 break;
             case SECTION_LABS:
                 addInfo(context, content, "kentGram Labs", "Экспериментальные возможности клиента. Переключатели сохраняются локально; функции будут активироваться по мере подключения соответствующих модулей.");
@@ -132,6 +135,25 @@ public class KentGramFeaturesActivity extends BaseFragment {
         body.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
         body.setPadding(AndroidUtilities.dp(4), 0, AndroidUtilities.dp(4), AndroidUtilities.dp(18));
         parent.addView(body, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void addResetHidden(Context context, LinearLayout parent) {
+        TextView reset = new TextView(context);
+        reset.setText("Сбросить список скрытых NFT");
+        reset.setTextSize(14);
+        reset.setGravity(Gravity.CENTER_VERTICAL);
+        reset.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        reset.setPadding(AndroidUtilities.dp(12), 0, AndroidUtilities.dp(12), 0);
+        reset.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector)));
+        parent.addView(reset, new LinearLayout.LayoutParams(-1, AndroidUtilities.dp(48)));
+        reset.setOnClickListener(v -> {
+            SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            SharedPreferences.Editor editor = prefs.edit();
+            for (String key : prefs.getAll().keySet()) {
+                if (key.startsWith("nft_hidden_")) editor.remove(key);
+            }
+            editor.apply();
+        });
     }
 
     private void addToggle(Context context, LinearLayout parent, String title, String summary, String key, boolean defaultValue) {
