@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="AppName">Telegram</string>
-    <string name="AppNameBeta">Telegram Beta</string>
+    <string name="AppName">kentGram</string>
+    <string name="AppNameBeta">kentGram Beta</string>
     <string name="LanguageName">English</string>
     <string name="English">English</string>
     <string name="LanguageNameInEnglish">English</string>
@@ -11942,4 +11942,13 @@
     <string name="SpeechToTextLiveCaptions">Live Captions</string>
     <string name="SpeechToTextLiveCaptionsOn">Enabled</string>
     <string name="SpeechToTextLiveCaptionsOff">Disabled</string>
+    <string name="KentGramSettings">kentGram Settings</string>
+    <string name="KentGramSettingsSubtitle">All client preferences in one place</string>
+    <string name="KentGramAppearance">Appearance</string>
+    <string name="KentGramChats">Chats and folders</string>
+    <string name="KentGramNotifications">Notifications and sounds</string>
+    <string name="KentGramPrivacy">Privacy and security</string>
+    <string name="KentGramStorage">Data and storage</string>
+    <string name="KentGramPower">Power saving</string>
+    <string name="KentGramLanguage">Language</string>
 </resources>

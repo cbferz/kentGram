@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="AppName">Telegram</string>
-    <string name="AppNameBeta">Telegram Beta</string>
+    <string name="AppName">kentGram</string>
+    <string name="AppNameBeta">kentGram Beta</string>
     <string name="LanguageName">Русский</string>
     <string name="English">Английский</string>
     <string name="LanguageNameInEnglish">Russian</string>
@@ -263,4 +263,13 @@
     <string name="RemindTodayAt">\'Отправить сегодня в\' HH:mm</string>
     <string name="RemindDayAt">\'Отправить\' d MMM \'в\' HH:mm</string>
     <string name="RemindDayYearAt">\'Напомнить\' d MMM yyyy \'в\' HH:mm</string>
+    <string name="KentGramSettings">Настройки kentGram</string>
+    <string name="KentGramSettingsSubtitle">Все настройки клиента в одном месте</string>
+    <string name="KentGramAppearance">Оформление</string>
+    <string name="KentGramChats">Чаты и папки</string>
+    <string name="KentGramNotifications">Уведомления и звуки</string>
+    <string name="KentGramPrivacy">Приватность и безопасность</string>
+    <string name="KentGramStorage">Данные и память</string>
+    <string name="KentGramPower">Энергосбережение</string>
+    <string name="KentGramLanguage">Язык</string>
 </resources>
