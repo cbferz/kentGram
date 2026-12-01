@@ -122,6 +122,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private UpdateLayoutWrapper updateLayoutWrapper;
     private FrameLayout tabsViewWrapper;
     private MainTabsLayout tabsView;
+    private float tabsCompactProgress;
     private BlurredBackgroundDrawable tabsViewBackground;
     private View fadeView;
 
@@ -1105,6 +1106,13 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         fadeView.setVisibility(alpha > 0 ? View.VISIBLE : View.GONE);
     }
 
+    public void setTabsCompactProgress(float progress) {
+        tabsCompactProgress = Math.max(0f, Math.min(1f, progress));
+        if (tabsViewWrapper != null) {
+            checkUi_tabsPosition();
+        }
+    }
+
     private void checkUi_tabsPosition() {
         final boolean isUpdateLayoutVisible = updateLayoutWrapper.isUpdateLayoutVisible();
         final int updateLayoutHeight = isUpdateLayoutVisible ? dp(UpdateLayoutWrapper.HEIGHT) : 0;
@@ -1114,7 +1122,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final float factor = animatorTabsVisible.getFloatValue();
         final float scale = lerp(0.85f, 1f, factor);
 
-        tabsViewWrapper.setTranslationY(lerp(hiddenY, normalY, factor));
+        tabsViewWrapper.setPivotX(tabsViewWrapper.getWidth() / 2f);
+        tabsViewWrapper.setPivotY(tabsViewWrapper.getHeight());
+        tabsViewWrapper.setScaleX(1f - 0.055f * tabsCompactProgress);
+        tabsViewWrapper.setScaleY(1f - 0.055f * tabsCompactProgress);
+        tabsViewWrapper.setTranslationY(lerp(hiddenY, normalY, factor) + dp(4f * tabsCompactProgress));
         tabsView.setClickable(factor > 1);
         tabsView.setEnabled(factor > 1);
         tabsView.setAlpha(factor);
@@ -1143,6 +1155,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         @Override
         public void setTabsVisible(boolean visible) {
             animatorTabsVisible.setValue(visible, true);
+        }
+
+        @Override
+        public void setTabsCompactProgress(float progress) {
+            MainTabsActivity.this.setTabsCompactProgress(progress);
         }
     }
 
