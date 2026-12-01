@@ -978,7 +978,7 @@ public class ProfileActivity2 extends BaseFragment implements
     private void showNftOrbitMenu(String username) {
         final Context context = getContext();
         if (context == null) return;
-        final String[] actions = new String[] { "Цвет орбиты", "Цвет свечения сферы", "Скорость вращения", "Направление вращения", "Скрыть NFT username" };
+        final String[] actions = new String[] { "Цвет орбиты", "Цвет свечения сферы", "Скорость вращения", "Направление вращения", "Радиус орбиты", "Скрыть NFT username" };
         new AlertDialog.Builder(context)
             .setTitle("@" + username)
             .setItems(actions, (dialog, which) -> {
@@ -1006,6 +1006,15 @@ public class ProfileActivity2 extends BaseFragment implements
                     prefs.edit().putBoolean("nft_reverse_" + username, !reverse).apply();
                     if (avatarImage != null) avatarImage.invalidate();
                 } else if (which == 4) {
+                    final String[] radii = new String[] { "Компактный", "Обычный", "Широкий" };
+                    final float[] values = new float[] { 0.82f, 1.0f, 1.22f };
+                    new AlertDialog.Builder(context)
+                        .setTitle("Радиус орбиты")
+                        .setItems(radii, (radiusDialog, radiusIndex) -> {
+                            prefs.edit().putFloat("nft_radius_" + username, values[radiusIndex]).apply();
+                            if (avatarImage != null) avatarImage.invalidate();
+                        }).show();
+                } else if (which == 5) {
                     prefs.edit().putBoolean("nft_hidden_" + username, true).apply();
                     updateAvatar();
                 }
@@ -1079,7 +1088,8 @@ public class ProfileActivity2 extends BaseFragment implements
                 final int glowColor = orbitPreferences.getInt("nft_glow_color_" + username, color);
                 final float speed = orbitPreferences.getFloat("nft_speed_" + username, 1.0f);
                 final boolean reverse = orbitPreferences.getBoolean("nft_reverse_" + username, false);
-                final float radius = avatarRect.width() * 0.56f + dp(22 + i * 12);
+                final float radiusScale = orbitPreferences.getFloat("nft_radius_" + username, 1.0f);
+                final float radius = (avatarRect.width() * 0.56f + dp(22 + i * 12)) * radiusScale;
                 final float angle = orbitRotation * speed * (reverse ? -1f : 1f) + (float) (Math.PI * 2.0 * i / count);
 
                 orbitPaint.setStyle(Paint.Style.STROKE);
@@ -1117,6 +1127,11 @@ public class ProfileActivity2 extends BaseFragment implements
                 orbitPaint.setStrokeWidth(dp(1));
                 orbitPaint.setColor(0xCCFFFFFF);
                 canvas.drawCircle(sphereX, sphereY, sphereRadius, orbitPaint);
+                orbitTextPaint.setTextSize(dp(11));
+                orbitTextPaint.setColor(Color.WHITE);
+                orbitTextPaint.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                canvas.drawText("@", sphereX - dp(3.5f), sphereY + dp(4), orbitTextPaint);
+                orbitTextPaint.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD));
                 orbitHitRects.add(new RectF(sphereX - dp(22), sphereY - dp(22), sphereX + dp(22), sphereY + dp(22)));
             }
             if (orbitAnimationEnabled && isAttachedToWindow()) {
