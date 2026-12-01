@@ -75,6 +75,14 @@ jobs:
           test -n "$ORG_GRADLE_PROJECT_KENTGRAM_API_HASH"
           ./gradlew --no-daemon --stacktrace :TMessagesProj_App:assembleAfatRelease
 
+      - name: Verify signed APK
+        run: |
+          set -euo pipefail
+          APK="TMessagesProj_App/build/outputs/apk/afat/release/app.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
+          sha256sum "$APK"
+
       - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
