@@ -194,6 +194,16 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             particles = new StarsReactionsSheet.Particles(StarsReactionsSheet.Particles.TYPE_RADIAL, 6);
             final float gsz = dp(36);
             particles.bounds.set(-gsz / 2.0f, -gsz / 2.0f, gsz / 2.0f, gsz / 2.0f);
+            sphereBasePaint.setColor(Theme.multAlpha(color, .34f));
+            sphereRimPaint.setStyle(Paint.Style.STROKE);
+            sphereRimPaint.setStrokeWidth(dp(1f));
+            sphereRimPaint.setColor(0x55FFFFFF);
+            sphereHighlightPaint.setStyle(Paint.Style.FILL);
+            sphereHighlightPaint.setShader(new RadialGradient(
+                    -dp(10), -dp(12), dp(28),
+                    new int[]{0x66FFFFFF, 0x18FFFFFF, 0x00FFFFFF},
+                    new float[]{0f, .42f, 1f}, Shader.TileMode.CLAMP
+            ));
         }
 
         public boolean equals(Gift b) {
@@ -203,6 +213,9 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
         public RadialGradient gradient;
         public final Matrix gradientMatrix = new Matrix();
         public Paint gradientPaint;
+        private final Paint sphereBasePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint sphereRimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint sphereHighlightPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         public AnimatedEmojiDrawable emojiDrawable;
         public AnimatedFloat animatedFloat;
 
@@ -233,12 +246,19 @@ public class ProfileGiftsView extends View implements NotificationCenter.Notific
             canvas.rotate(rotate);
             final float scale = ascale * bounce.getScale(0.1f);
             canvas.scale(scale, scale);
-            particles.process();
-            particles.draw(canvas, color, alpha);
+            // A rounded, translucent collectible bubble replaces the old flat colour glow.
+            // The radial colour, fine rim and specular highlight give the NFT a glass-sphere finish.
+            canvas.drawCircle(0, 0, gsz / 2f, sphereBasePaint);
             if (gradientPaint != null) {
                 gradientPaint.setAlpha((int) (0xFF * alpha * gradientAlpha));
-                canvas.drawRect(-gsz / 2.0f, -gsz / 2.0f, gsz / 2.0f, gsz / 2.0f, gradientPaint);
+                canvas.drawCircle(0, 0, gsz / 2f, gradientPaint);
             }
+            particles.process();
+            particles.draw(canvas, color, alpha);
+            sphereHighlightPaint.setAlpha((int) (0xFF * alpha));
+            canvas.drawCircle(0, 0, gsz / 2f, sphereHighlightPaint);
+            sphereRimPaint.setAlpha((int) (0x55 * alpha));
+            canvas.drawCircle(0, 0, gsz / 2f - dp(.5f), sphereRimPaint);
             if (emojiDrawable != null) {
                 final int sz = dp(24);
                 emojiDrawable.setBounds(-sz / 2, -sz / 2, sz / 2, sz / 2);
