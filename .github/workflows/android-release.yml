@@ -1,0 +1,77 @@
+name: kentGram Android release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Build signed kentGram APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout main and submodules
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          submodules: recursive
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android build components
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare private signing keystore
+        env:
+          KENTGRAM_KEYSTORE_BASE64: ${{ secrets.KENTGRAM_KEYSTORE_BASE64 }}
+          KENTGRAM_STORE_PASSWORD: ${{ secrets.KENTGRAM_STORE_PASSWORD }}
+          KENTGRAM_KEY_PASSWORD: ${{ secrets.KENTGRAM_KEY_PASSWORD }}
+          KENTGRAM_KEY_ALIAS: ${{ secrets.KENTGRAM_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          test -n "$KENTGRAM_KEYSTORE_BASE64"
+          test -n "$KENTGRAM_STORE_PASSWORD"
+          test -n "$KENTGRAM_KEY_PASSWORD"
+          test -n "$KENTGRAM_KEY_ALIAS"
+          mkdir -p TMessagesProj/config/release
+          printf '%s' "$KENTGRAM_KEYSTORE_BASE64" | base64 --decode > TMessagesProj/config/release/kentgram-release.jks
+          chmod 600 TMessagesProj/config/release/kentgram-release.jks
+          keytool -list -keystore TMessagesProj/config/release/kentgram-release.jks \
+            -storepass "$KENTGRAM_STORE_PASSWORD" -alias "$KENTGRAM_KEY_ALIAS" >/dev/null
+          echo "Signing keystore and alias validated."
+
+      - name: Build signed APK
+        env:
+          ORG_GRADLE_PROJECT_KENTGRAM_API_ID: ${{ secrets.KENTGRAM_API_ID }}
+          ORG_GRADLE_PROJECT_KENTGRAM_API_HASH: ${{ secrets.KENTGRAM_API_HASH }}
+          ORG_GRADLE_PROJECT_RELEASE_STORE_PASSWORD: ${{ secrets.KENTGRAM_STORE_PASSWORD }}
+          ORG_GRADLE_PROJECT_RELEASE_KEY_PASSWORD: ${{ secrets.KENTGRAM_KEY_PASSWORD }}
+          ORG_GRADLE_PROJECT_RELEASE_KEY_ALIAS: ${{ secrets.KENTGRAM_KEY_ALIAS }}
+          KENTGRAM_KEYSTORE_PATH: ${{ github.workspace }}/TMessagesProj/config/release/kentgram-release.jks
+        run: |
+          set -euo pipefail
+          test -n "$ORG_GRADLE_PROJECT_KENTGRAM_API_ID"
+          test -n "$ORG_GRADLE_PROJECT_KENTGRAM_API_HASH"
+          ./gradlew --no-daemon --stacktrace :TMessagesProj_App:assembleAfatRelease
+
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: kentGram-release-apk
+          path: TMessagesProj_App/build/outputs/apk/afat/release/app.apk
+          if-no-files-found: error
+          retention-days: 14
