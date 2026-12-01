@@ -1108,6 +1108,13 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     public void setTabsCompactProgress(float progress) {
         tabsCompactProgress = Math.max(0f, Math.min(1f, progress));
+        if (tabs != null) {
+            for (GlassTabView tab : tabs) {
+                if (tab != null) {
+                    tab.setCompactProgress(tabsCompactProgress);
+                }
+            }
+        }
         if (tabsViewWrapper != null) {
             checkUi_tabsPosition();
         }
