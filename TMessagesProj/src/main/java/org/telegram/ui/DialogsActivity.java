@@ -4407,6 +4407,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
             viewPage.listView.setOnScrollListener(new RecyclerView.OnScrollListener() {
 
+                private float compactTabsProgress;
                 private boolean wasManualScroll;
 
                 private boolean stoppedAllHeavyOperations;
@@ -4443,6 +4444,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
                 @Override
                 public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
+                    if (mainTabsActivityController != null && initialDialogsType == DIALOGS_TYPE_DEFAULT) {
+                        if (!recyclerView.canScrollVertically(-1)) {
+                            compactTabsProgress = 0f;
+                        } else if (dy > 0) {
+                            compactTabsProgress = Math.min(1f, compactTabsProgress + dy / (float) dp(120));
+                        } else if (dy < 0) {
+                            compactTabsProgress = Math.max(0f, compactTabsProgress + dy / (float) dp(120));
+                        }
+                        mainTabsActivityController.setTabsCompactProgress(compactTabsProgress);
+                    }
                     if (contentView != null) {
                         contentView.updateBlurContent();
                     }
