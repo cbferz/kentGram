@@ -45,9 +45,7 @@ public class KentGramSettingsActivity extends BaseFragment {
         intro.setPadding(AndroidUtilities.dp(4), AndroidUtilities.dp(8), AndroidUtilities.dp(4), AndroidUtilities.dp(16));
         content.addView(intro, new LinearLayout.LayoutParams(-1, -2));
 
-        addRow(context, content, R.string.KentGramID, v -> presentFragment(new KentGramFeaturesActivity(KentGramFeaturesActivity.SECTION_ID)));
         addRow(context, content, R.string.KentGramNFT, v -> presentFragment(new KentGramFeaturesActivity(KentGramFeaturesActivity.SECTION_NFT)));
-        addRow(context, content, R.string.KentGramLabs, v -> presentFragment(new KentGramFeaturesActivity(KentGramFeaturesActivity.SECTION_LABS)));
         addRow(context, content, R.string.KentGramThemes, v -> presentFragment(new KentGramFeaturesActivity(KentGramFeaturesActivity.SECTION_THEMES)));
         addRow(context, content, R.string.KentGramBadges, v -> presentFragment(new KentGramFeaturesActivity(KentGramFeaturesActivity.SECTION_BADGES)));
         addRow(context, content, R.string.KentGramCommunity, v -> presentFragment(new KentGramFeaturesActivity(KentGramFeaturesActivity.SECTION_COMMUNITY)));
