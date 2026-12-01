@@ -978,20 +978,21 @@ public class ProfileActivity2 extends BaseFragment implements
     private void showNftOrbitMenu(String username) {
         final Context context = getContext();
         if (context == null) return;
-        final String[] actions = new String[] { "Цвет орбиты", "Скорость вращения", "Скрыть NFT username" };
+        final String[] actions = new String[] { "Цвет орбиты", "Цвет свечения сферы", "Скорость вращения", "Направление вращения", "Скрыть NFT username" };
         new AlertDialog.Builder(context)
             .setTitle("@" + username)
             .setItems(actions, (dialog, which) -> {
                 SharedPreferences prefs = context.getSharedPreferences("kentgram_feature_preferences", Context.MODE_PRIVATE);
-                if (which == 0) {
+                if (which == 0 || which == 1) {
                     final String[] colors = new String[] { "Графитовый", "Бирюзовый", "Фиолетовый", "Золотой", "Розовый" };
+                    final String key = which == 0 ? "nft_color_" : "nft_glow_color_";
                     new AlertDialog.Builder(context)
-                        .setTitle("Цвет орбиты")
+                        .setTitle(which == 0 ? "Цвет орбиты" : "Цвет свечения")
                         .setItems(colors, (colorDialog, colorIndex) -> {
-                            prefs.edit().putInt("nft_color_" + username, NFT_ORBIT_COLORS[colorIndex]).apply();
+                            prefs.edit().putInt(key + username, NFT_ORBIT_COLORS[colorIndex]).apply();
                             if (avatarImage != null) avatarImage.invalidate();
                         }).show();
-                } else if (which == 1) {
+                } else if (which == 2) {
                     final String[] speeds = new String[] { "Медленно", "Обычно", "Быстро" };
                     final float[] values = new float[] { 0.55f, 1.0f, 1.8f };
                     new AlertDialog.Builder(context)
@@ -1000,7 +1001,11 @@ public class ProfileActivity2 extends BaseFragment implements
                             prefs.edit().putFloat("nft_speed_" + username, values[speedIndex]).apply();
                             if (avatarImage != null) avatarImage.invalidate();
                         }).show();
-                } else if (which == 2) {
+                } else if (which == 3) {
+                    boolean reverse = prefs.getBoolean("nft_reverse_" + username, false);
+                    prefs.edit().putBoolean("nft_reverse_" + username, !reverse).apply();
+                    if (avatarImage != null) avatarImage.invalidate();
+                } else if (which == 4) {
                     prefs.edit().putBoolean("nft_hidden_" + username, true).apply();
                     updateAvatar();
                 }
@@ -1071,9 +1076,11 @@ public class ProfileActivity2 extends BaseFragment implements
             for (int i = 0; i < count; i++) {
                 final String username = collectibleUsernames.get(i);
                 final int color = orbitPreferences.getInt("nft_color_" + username, NFT_ORBIT_COLORS[i % NFT_ORBIT_COLORS.length]);
+                final int glowColor = orbitPreferences.getInt("nft_glow_color_" + username, color);
                 final float speed = orbitPreferences.getFloat("nft_speed_" + username, 1.0f);
+                final boolean reverse = orbitPreferences.getBoolean("nft_reverse_" + username, false);
                 final float radius = avatarRect.width() * 0.56f + dp(22 + i * 12);
-                final float angle = orbitRotation * speed + (float) (Math.PI * 2.0 * i / count);
+                final float angle = orbitRotation * speed * (reverse ? -1f : 1f) + (float) (Math.PI * 2.0 * i / count);
 
                 orbitPaint.setStyle(Paint.Style.STROKE);
                 orbitPaint.setStrokeWidth(dp(1));
@@ -1092,15 +1099,15 @@ public class ProfileActivity2 extends BaseFragment implements
                 final float sphereY = cy + (float) Math.sin(angle) * radius;
                 final float sphereRadius = dp(13);
                 if (orbitGlowEnabled) {
-                    spherePaint.setColor(color);
+                    spherePaint.setColor(glowColor);
                     spherePaint.setStyle(Paint.Style.FILL);
-                    spherePaint.setShadowLayer(dp(9), 0, 0, color);
+                    spherePaint.setShadowLayer(dp(9), 0, 0, glowColor);
                     canvas.drawCircle(sphereX, sphereY, sphereRadius + dp(2), spherePaint);
                     spherePaint.clearShadowLayer();
                 }
                 spherePaint.setShader(new RadialGradient(
                     sphereX - sphereRadius * 0.32f, sphereY - sphereRadius * 0.38f, sphereRadius * 1.65f,
-                    new int[] { Color.WHITE, color, 0xFF171B22 },
+                    new int[] { Color.WHITE, glowColor, 0xFF171B22 },
                     new float[] { 0f, 0.48f, 1f },
                     Shader.TileMode.CLAMP
                 ));
