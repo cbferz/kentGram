@@ -11951,4 +11951,13 @@
     <string name="KentGramStorage">Data and storage</string>
     <string name="KentGramPower">Power saving</string>
     <string name="KentGramLanguage">Language</string>
+
+    <string name="KentGramID">kentGram ID</string>
+    <string name="KentGramNFT">NFT Username Orbits</string>
+    <string name="KentGramLabs">kentGram Labs</string>
+    <string name="KentGramThemes">kentGram Themes</string>
+    <string name="KentGramBadges">kentGram Badges</string>
+    <string name="KentGramCommunity">kentGram Community</string>
+    <string name="KentGramControl">kentGram Control</string>
+    <string name="KentGramUpdates">kentGram Updates</string>
 </resources>

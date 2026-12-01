@@ -272,4 +272,13 @@
     <string name="KentGramStorage">Данные и память</string>
     <string name="KentGramPower">Энергосбережение</string>
     <string name="KentGramLanguage">Язык</string>
+
+    <string name="KentGramID">kentGram ID</string>
+    <string name="KentGramNFT">NFT-орбиты</string>
+    <string name="KentGramLabs">kentGram Labs</string>
+    <string name="KentGramThemes">Темы kentGram</string>
+    <string name="KentGramBadges">Значки kentGram</string>
+    <string name="KentGramCommunity">Сообщество kentGram</string>
+    <string name="KentGramControl">Управление kentGram</string>
+    <string name="KentGramUpdates">Обновления kentGram</string>
 </resources>
