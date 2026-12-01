@@ -186,4 +186,20 @@ android {
     }
 }
 
-apply plugin: 'com.google.gms.google-services'
+// Do not generate Firebase resources from the upstream Telegram configuration
+// after changing the application ID. A kentGram Firebase config can be supplied
+// at the module root or in a variant-specific source set.
+def kentgramFirebasePackages = [APP_PACKAGE, APP_PACKAGE + ".beta", APP_PACKAGE + ".web"]
+def hasKentgramFirebaseConfig = fileTree(projectDir) {
+    include 'google-services.json', 'src/**/google-services.json'
+}.files.any { config ->
+    def parsed = new groovy.json.JsonSlurper().parse(config)
+    (parsed.client ?: []).any { client ->
+        kentgramFirebasePackages.contains(client.client_info?.android_client_info?.package_name)
+    }
+}
+if (hasKentgramFirebaseConfig) {
+    apply plugin: 'com.google.gms.google-services'
+} else {
+    logger.warn("No matching kentGram Firebase configuration; building without generated Firebase resources. Add your own google-services.json to enable Firebase.")
+}
