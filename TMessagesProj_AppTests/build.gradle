@@ -74,9 +74,9 @@ android {
         // Debug instrumentation builds use the standard Android debug keystore.
         release {
             storeFile file(System.getenv("KENTGRAM_KEYSTORE_PATH") ?: "../TMessagesProj/config/release/kentgram-release.jks")
-            storePassword project.findProperty("RELEASE_STORE_PASSWORD") ?: ""
-            keyAlias project.findProperty("RELEASE_KEY_ALIAS") ?: ""
-            keyPassword project.findProperty("RELEASE_KEY_PASSWORD") ?: ""
+            storePassword rootProject.findProperty("RELEASE_STORE_PASSWORD") ?: ""
+            keyAlias rootProject.findProperty("RELEASE_KEY_ALIAS") ?: ""
+            keyPassword rootProject.findProperty("RELEASE_KEY_PASSWORD") ?: ""
         }
     }
 
