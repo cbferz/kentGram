@@ -145,6 +145,14 @@ android {
     }
 
     defaultConfig {
+        // kentGram API credentials are injected at build time via Gradle project properties.
+        def kentgramApiId = (rootProject.findProperty('KENTGRAM_API_ID') ?: '0').toString()
+        def kentgramApiHash = (rootProject.findProperty('KENTGRAM_API_HASH') ?: '').toString()
+        if (!(kentgramApiId ==~ /[1-9][0-9]*/)) { kentgramApiId = '0' }
+        def escapedKentgramApiHash = kentgramApiHash.replace('\\', '\\\\').replace('"', '\\"')
+        buildConfigField 'int', 'KENTGRAM_API_ID', kentgramApiId
+        buildConfigField 'String', 'KENTGRAM_API_HASH', '"' + escapedKentgramApiHash + '"'
+
         minSdkVersion 23
         targetSdkVersion 36
 
