@@ -519,6 +519,27 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         invalidate();
     }
 
+    private float compactProgress;
+
+    /**
+     * Scroll-compaction used by kentGram's floating bottom bar.
+     * At full progress the labels disappear and the icon moves to the visual centre
+     * of the tab; reversing the scroll restores the original icon/label layout.
+     */
+    public void setCompactProgress(float progress) {
+        compactProgress = Math.max(0f, Math.min(1f, progress));
+        textView.setAlpha(1f - compactProgress);
+        textView.setTranslationY(dp(4f * compactProgress));
+        textView.setScaleX(1f - .04f * compactProgress);
+        textView.setScaleY(1f - .04f * compactProgress);
+        imageView.setTranslationY(dp(7f * compactProgress));
+        if (backupImageView != null) {
+            backupImageView.setTranslationY(dp(7f * compactProgress));
+        }
+        invalidate();
+    }
+
+
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         if (selfMeasure) {
