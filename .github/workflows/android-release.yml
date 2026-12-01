@@ -6,6 +6,10 @@ on:
     branches:
       - main
 
+concurrency:
+  group: kentgram-release-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -21,17 +25,29 @@ jobs:
         with:
           ref: main
           submodules: recursive
+          fetch-depth: 1
 
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
+
+      - name: Cache Android SDK components
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/platforms/android-36
+            ${{ env.ANDROID_HOME }}/build-tools/36.0.0
+            ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+            ${{ env.ANDROID_HOME }}/cmake/3.22.1
+          key: kentgram-android-sdk-${{ runner.os }}-api36-ndk27.2.12479018-cmake3.22.1
 
       - name: Install Android build components
         run: |
