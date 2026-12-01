@@ -27,27 +27,87 @@ jobs:
         with:
           java-version: '17'
           distribution: temurin
-          cache: gradle
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
 
+      - name: Cache Android SDK components
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.ANDROID_HOME }}/platforms/android-36
+            ${{ env.ANDROID_HOME }}/build-tools/36.0.0
+            ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+            ${{ env.ANDROID_HOME }}/cmake/3.22.1
+          key: kentgram-android-sdk-${{ runner.os }}-api36-ndk27.2.12479018-cmake3.22.1
+
       - name: Install Android build components
         run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+          packages=()
+          test -f "$ANDROID_HOME/platforms/android-36/source.properties" || packages+=("platforms;android-36")
+          test -f "$ANDROID_HOME/build-tools/36.0.0/source.properties" || packages+=("build-tools;36.0.0")
+          test -f "$ANDROID_HOME/ndk/27.2.12479018/source.properties" || packages+=("ndk;27.2.12479018")
+          test -f "$ANDROID_HOME/cmake/3.22.1/source.properties" || packages+=("cmake;3.22.1")
+          if (( ${#packages[@]} )); then
+            sdkmanager "${packages[@]}"
+          fi
+
+      # Cache compiled C/C++ objects across runs, without caching APKs or signing keys.
+      - name: Install native build tools
+        run: |
+          if ! command -v ccache >/dev/null || ! command -v nasm >/dev/null || ! command -v ninja >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ccache nasm ninja-build
+          fi
+
+      - name: Restore native build cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.ccache
+          key: kentgram-ccache-v1-${{ runner.os }}-${{ runner.arch }}-ndk27.2.12479018-debug-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            kentgram-ccache-v1-${{ runner.os }}-${{ runner.arch }}-ndk27.2.12479018-debug-
+
+      - name: Configure ccache
+        run: |
+          {
+            echo "CCACHE_DIR=$HOME/.ccache"
+            echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+            echo "CCACHE_NOHASHDIR=true"
+            echo "CCACHE_COMPILERCHECK=string:ndk27.2.12479018"
+            echo "CCACHE_MAXSIZE=3G"
+          } >> "$GITHUB_ENV"
+          CCACHE_DIR="$HOME/.ccache" ccache --zero-stats
+          ccache --version | head -1
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Grant execute permission for Gradle
         run: chmod +x gradlew
 
       - name: Build kentGram debug APK
+        id: build
         env:
           ORG_GRADLE_PROJECT_KENTGRAM_API_ID: ${{ secrets.KENTGRAM_API_ID }}
           ORG_GRADLE_PROJECT_KENTGRAM_API_HASH: ${{ secrets.KENTGRAM_API_HASH }}
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon --stacktrace :TMessagesProj_App:assembleAfatDebug
+          ./gradlew --no-daemon --stacktrace -PKENTGRAM_CCACHE=true -Dorg.gradle.workers.max=4 :TMessagesProj_App:assembleAfatDebug
+
+      - name: Native build cache statistics
+        if: ${{ always() && !cancelled() && (steps.build.outcome == 'success' || steps.build.outcome == 'failure') }}
+        run: |
+          ccache --show-stats | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Save native build cache
+        if: ${{ always() && !cancelled() && (steps.build.outcome == 'success' || steps.build.outcome == 'failure') }}
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.ccache
+          key: kentgram-ccache-v1-${{ runner.os }}-${{ runner.arch }}-ndk27.2.12479018-debug-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Verify debug APK
         run: |
