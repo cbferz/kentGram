@@ -6,21 +6,44 @@ on:
   pull_request:
     branches: [ "main" ]
 
+permissions:
+  contents: read
+
 jobs:
   build:
-
-    runs-on: ubuntu-latest
-
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
-    - uses: actions/checkout@v4
-    - name: set up JDK 11
-      uses: actions/setup-java@v4
-      with:
-        java-version: '11'
-        distribution: 'temurin'
-        cache: gradle
+      - name: Checkout repository and all submodules
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          submodules: recursive
+          fetch-depth: 0
 
-    - name: Grant execute permission for gradlew
-      run: chmod +x gradlew
-    - name: Build with Gradle
-      run: ./gradlew build
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android build components
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Grant execute permission for Gradle
+        run: chmod +x gradlew
+
+      - name: Build kentGram debug APK
+        env:
+          ORG_GRADLE_PROJECT_KENTGRAM_API_ID: ${{ secrets.KENTGRAM_API_ID }}
+          ORG_GRADLE_PROJECT_KENTGRAM_API_HASH: ${{ secrets.KENTGRAM_API_HASH }}
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --stacktrace :TMessagesProj_App:assembleAfatDebug
